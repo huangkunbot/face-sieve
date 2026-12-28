@@ -1,0 +1,32 @@
+services:
+  face-sieve:
+    image: ${IMAGE_NAME:-face-sieve:latest}
+    build:
+      context: .
+      args:
+        APT_MIRROR: ${APT_MIRROR:-}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+    container_name: face-sieve
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports:
+      - "${WEB_PORT:-8765}:8765"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - HOME=/tmp
+      - MPLCONFIGDIR=/tmp/matplotlib
+      - PYTHONDONTWRITEBYTECODE=1
+      - ALBUM_TITLE=${ALBUM_TITLE:-人物照片审核台}
+      - SUBJECT_NAME=${SUBJECT_NAME:-目标人物}
+      - NOTIFY_BARK_URL=${NOTIFY_BARK_URL:-}
+      - NOTIFY_WEBHOOK_URL=${NOTIFY_WEBHOOK_URL:-}
+      - WEB_PUBLIC_URL=${WEB_PUBLIC_URL:-}
+      - INGEST_TOKEN=${INGEST_TOKEN:-}
+    volumes:
+      - ./config.yaml:/app/config.yaml
+      - ${INCOMING_DIR:-./incoming}:/data/incoming
+      - ${LIBRARY_DIR:-./library}:/data/out
+      - ${DATA_DIR:-./data}:/data/db
+      - ${MODELS_DIR:-./models}:/models
+      - ${ENROLL_DIR:-./enroll_photos}:/data/enroll
+    command: ["python", "run.py", "serve", "--host", "0.0.0.0", "--port", "8765"]

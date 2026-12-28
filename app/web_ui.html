@@ -1,0 +1,1825 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>人物照片审核台</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --ok: #059669;
+    --ok-bg: #ecfdf5;
+    --ok-hover: #047857;
+    --bad: #dc2626;
+    --bad-bg: #fef2f2;
+    --bad-hover: #b91c1c;
+    --star: #d97706;
+    --star-bg: #fffbeb;
+    --accent: #2563eb;
+    --accent-bg: #eff6ff;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  button, select, input {
+    font: inherit;
+    color: inherit;
+  }
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(255,255,255,0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    justify-content: space-between;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .brand-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 3px var(--ok-bg);
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .pill {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 3px 9px;
+    border-radius: 999px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .pill strong { color: var(--text); font-weight: 600; }
+  .pill.warn strong { color: var(--star); }
+  .pill.ok strong { color: var(--ok); }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: background .12s, border-color .12s, transform .06s;
+  }
+  .btn:hover:not(:disabled) { background: #f1f5f9; }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .btn-ok:hover:not(:disabled) { background: var(--ok-hover); }
+  .btn-bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .btn-bad:hover:not(:disabled) { background: var(--bad-hover); }
+  .btn-star { background: var(--star-bg); border-color: #fcd34d; color: #92400e; }
+  .btn-star:hover:not(:disabled) { background: #fef3c7; }
+  .btn-warn { background: #d97706; border-color: #d97706; color: #fff; }
+  .btn-warn:hover:not(:disabled) { background: #b45309; }
+  .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-accent:hover:not(:disabled) { background: #1d4ed8; }
+  .btn-ghost-bad { color: var(--bad); border-color: #fecaca; background: var(--bad-bg); }
+  .btn-ghost-bad:hover:not(:disabled) { background: #fee2e2; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+
+  /* Tabs */
+  .tabs {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 12px;
+    display: flex;
+    gap: 4px;
+  }
+  .tab {
+    border: none;
+    background: transparent;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab .badge {
+    margin-left: 4px;
+    background: var(--star-bg);
+    color: var(--star);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+
+  /* Main Container */
+  .main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 12px 12px 140px;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 12.5px;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .chip.active {
+    background: var(--accent-bg);
+    border-color: #93c5fd;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 12.5px;
+  }
+  .tip-line {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 640px) {
+    .pill-secondary { display: none; }
+    .topbar-inner { padding: 8px 12px; gap: 6px; }
+    .brand { font-size: 15px; }
+    .tabs { padding: 0 8px; }
+    .tab { padding: 8px 10px; font-size: 13px; }
+    .main { padding: 10px 8px 145px; }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  }
+  .card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    position: relative;
+    transition: border-color .12s, box-shadow .12s, opacity .15s;
+    user-select: none;
+  }
+  .card.mark-yes {
+    border-color: var(--ok);
+    box-shadow: 0 0 0 2px rgba(5,150,105,0.20);
+  }
+  .card.mark-no {
+    border-color: var(--bad);
+    box-shadow: 0 0 0 2px rgba(220,38,38,0.14);
+  }
+  .card.mark-no .thumb-wrap img {
+    opacity: 0.42;
+    filter: grayscale(45%);
+  }
+  .thumb-wrap {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: #e2e8f0;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .thumb-wrap img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: opacity .15s, filter .15s;
+  }
+  .mark-badge {
+    position: absolute;
+    top: 7px; left: 7px;
+    min-width: 26px; height: 26px;
+    padding: 0 6px;
+    border-radius: 999px;
+    border: 2px solid rgba(255,255,255,0.95);
+    background: rgba(15,23,42,0.38);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .card.mark-yes .mark-badge {
+    background: var(--ok);
+    border-color: #fff;
+  }
+  .card.mark-no .mark-badge {
+    background: var(--bad);
+    border-color: #fff;
+  }
+  .score-tag {
+    position: absolute;
+    top: 7px; right: 7px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(15,23,42,0.72);
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+  }
+  .score-tag.high { background: rgba(5,150,105,0.9); }
+  .score-tag.mid { background: rgba(217,119,6,0.9); }
+  .zoom-btn {
+    position: absolute;
+    right: 7px; bottom: 7px;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.65);
+    background: rgba(15,23,42,0.55);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    z-index: 3;
+    padding: 0;
+  }
+  .zoom-btn:hover { background: rgba(15,23,42,0.8); }
+  .card-meta {
+    padding: 6px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+    gap: 4px;
+  }
+  .card-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--border);
+  }
+  .card-actions button {
+    border: none;
+    background: transparent;
+    padding: 7px 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .1s, color .1s;
+  }
+  .card-actions button:first-child {
+    color: var(--ok);
+    border-right: 1px solid var(--border);
+  }
+  .card-actions button:last-child { color: var(--bad); }
+  .card.mark-yes .card-actions button:first-child {
+    background: var(--ok);
+    color: #fff;
+  }
+  .card.mark-no .card-actions button:last-child {
+    background: var(--bad);
+    color: #fff;
+  }
+
+  /* Pagination */
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Docked Full-Width Bottom Submit Bar (never covers middle photos!) */
+  .batch-bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 45;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 18px rgba(15,23,42,0.08);
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .batch-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .batch-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .batch-status strong.yes { color: var(--ok); }
+  .batch-status strong.no { color: var(--bad); }
+  .batch-btns {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  @media (max-width: 640px) {
+    .batch-inner { flex-direction: column; align-items: stretch; gap: 6px; }
+    .batch-status { justify-content: space-between; }
+    .batch-btns { display: grid; grid-template-columns: 1fr 1.15fr; gap: 8px; }
+    .batch-btns .btn { padding: 9px 8px; font-size: 13px; }
+  }
+
+  /* Focus (Single Large Review) */
+  .focus-box {
+    max-width: 820px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .focus-img-wrap {
+    background: #0f172a;
+    height: 60vh;
+    min-height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .focus-img-wrap img, .focus-img-wrap video {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .focus-info {
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .focus-info strong { color: var(--text); }
+  .focus-btns {
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+  }
+  .focus-btns .btn { padding: 10px 18px; font-size: 14.5px; }
+  .kbd-hint {
+    text-align: center;
+    padding: 0 14px 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  kbd {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 11px;
+    font-family: ui-monospace, monospace;
+  }
+
+  /* Lightbox */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(15,23,42,0.9);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 16px;
+    max-width: 960px;
+    width: 100%;
+    max-height: 94vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-media {
+    background: #0f172a;
+    flex: 1;
+    min-height: 240px;
+    max-height: 68vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .modal-media img, .modal-media video {
+    max-width: 100%;
+    max-height: 68vh;
+    object-fit: contain;
+  }
+  .modal-close {
+    position: absolute;
+    top: 10px; right: 10px;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(15,23,42,0.65);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .modal-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(15,23,42,0.55);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .modal-nav.prev { left: 8px; }
+  .modal-nav.next { right: 8px; }
+  .modal-foot {
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .modal-meta { font-size: 12.5px; color: var(--muted); }
+  .modal-meta strong { color: var(--text); }
+
+  /* Stats & Settings */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+  .panel h3 { margin: 0 0 12px; font-size: 15.5px; }
+  .chart-wrap { width: 100%; overflow-x: auto; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    font-size: 12px; color: var(--muted);
+    margin-top: 10px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .form-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+  .field input {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    width: 115px;
+  }
+  .profile-list { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+  .profile-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-family: ui-monospace, monospace;
+    color: #334155;
+  }
+
+  /* Face bbox overlay & quality badges */
+  .face-box-overlay {
+    position: absolute;
+    pointer-events: none;
+    border: 2.5px solid #10b981;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.35), 0 0 12px rgba(16,185,129,0.55);
+    z-index: 4;
+    display: none;
+  }
+  .face-box-overlay.warn {
+    border-color: #f59e0b;
+    border-style: dashed;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.35), 0 0 12px rgba(245,158,11,0.55);
+  }
+  .toggle-box-btn {
+    position: absolute;
+    top: 10px; left: 10px;
+    border: 1px solid rgba(255,255,255,0.4);
+    background: rgba(15,23,42,0.62);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+    z-index: 5;
+  }
+  .face-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .face-crop-thumb {
+    width: 68px; height: 68px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 2px solid var(--border);
+    background: #e2e8f0;
+    flex-shrink: 0;
+  }
+  .face-crop-thumb.warn { border-color: #f59e0b; }
+  .face-crop-thumb.ok { border-color: var(--ok); }
+  .q-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .q-badge {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .q-badge.warn {
+    background: var(--star-bg);
+    border-color: #fcd34d;
+    color: #92400e;
+    font-weight: 600;
+  }
+  .q-badge.ok {
+    background: var(--ok-bg);
+    border-color: #a7f3d0;
+    color: #065f46;
+  }
+  .card-warn-dot {
+    color: #b45309;
+    font-weight: 600;
+  }
+  .progress-bar-bg {
+    width: 100%; height: 10px; border-radius: 999px;
+    background: var(--border); overflow: hidden; margin-top: 10px;
+  }
+  .progress-bar-fill {
+    height: 100%; background: var(--accent); width: 0%;
+    transition: width .25s;
+  }
+
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 15px; }
+  .empty .big { font-size: 38px; margin-bottom: 8px; }
+
+  .toast {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    background: rgba(15,23,42,0.92);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    z-index: 80;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .16s, transform .16s;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.22);
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span id="brandTitle">人物照片审核台</span>
+    </div>
+    <div class="pills">
+      <span class="pill ok">已归档 <strong id="pMatched">-</strong></span>
+      <span class="pill warn">待确认 <strong id="pPending">-</strong></span>
+      <span class="pill pill-secondary">已扫描 <strong id="pTotal">-</strong></span>
+      <span class="pill pill-secondary">阈值 <strong id="pThresh">-</strong></span>
+      <button class="btn btn-sm" id="undoBtn" disabled title="撤销刚才最后一步操作">↩ 撤销上一步</button>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="pending">待确认<span class="badge" id="tabBadge">-</span></button>
+    <button class="tab" data-tab="matched">已归档</button>
+    <button class="tab" data-tab="excluded">已排除<span class="badge" id="exclBadge" style="background:#f1f5f9;color:#475569">0</span></button>
+    <button class="tab" data-tab="stats">设置</button>
+  </nav>
+</header>
+
+<main class="main">
+  <!-- TAB 1: PENDING -->
+  <section id="tab-pending">
+    <div class="toolbar">
+      <div class="group">
+        <button class="chip active" data-view="grid">网格批量</button>
+        <button class="chip" data-view="focus">大图精审</button>
+        <span style="color:var(--border)">|</span>
+        <button class="chip active" data-range="all">全部</button>
+        <button class="chip" data-range="high">≥ 0.50</button>
+        <button class="chip" data-range="mid">0.46 ~ 0.50</button>
+      </div>
+      <div class="group">
+        <select id="sortSel">
+          <option value="score_desc">相似度：高→低</option>
+          <option value="score_asc">相似度：低→高</option>
+          <option value="date_desc">日期：新→旧</option>
+        </select>
+        <button class="btn btn-sm" id="refreshBtn">刷新</button>
+      </div>
+    </div>
+    <p class="tip-line" id="gridTip">点照片即可标记为目标人物（照片留在原地不会消失），点右下角 🔍 查看大图；选完点底部按钮统一提交。</p>
+
+    <div id="pendingGridWrap">
+      <div class="grid" id="pendingGrid"></div>
+      <div class="empty hidden" id="pendingEmpty">
+        <div class="big">🎉</div>
+        <div>当前筛选下没有待确认照片</div>
+      </div>
+      <div class="pager" id="pendingPager"></div>
+    </div>
+
+    <div id="pendingFocusWrap" class="hidden"></div>
+  </section>
+
+  <!-- TAB 2: MATCHED -->
+  <section id="tab-matched" class="hidden">
+    <div class="toolbar">
+      <div class="group">
+        <select id="dateSel"><option value="">全部日期</option></select>
+        <span style="font-size:13px;color:var(--muted)" id="matchedCountLabel"></span>
+      </div>
+      <div class="group">
+        <button class="btn btn-sm" id="matchedRefreshBtn">刷新</button>
+      </div>
+    </div>
+    <div class="grid" id="matchedGrid"></div>
+    <div class="empty hidden" id="matchedEmpty">
+      <div class="big">📷</div>
+      <div>暂无已归档照片</div>
+    </div>
+    <div class="pager" id="matchedPager"></div>
+  </section>
+
+  <!-- TAB 3: EXCLUDED -->
+  <section id="tab-excluded" class="hidden">
+    <div class="toolbar">
+      <div class="group">
+        <button class="chip active" data-ekind="all">全部 <span id="ekAll">0</span></button>
+        <button class="chip" data-ekind="auto_filtered">自动滤除 <span id="ekAuto">0</span></button>
+        <button class="chip" data-ekind="rejected">人工排除 <span id="ekRej">0</span></button>
+        <button class="chip" data-ekind="rejected_matched">相册移出 <span id="ekRejM">0</span></button>
+      </div>
+      <div class="group">
+        <button class="btn btn-sm" id="excludedRefreshBtn">刷新</button>
+      </div>
+    </div>
+    <p class="tip-line">这里是被自动滤除的背景糊图及你人工排除的照片（原图一直保留在 NAS <code>incoming/</code> 里未删）。看中哪张点下方按钮即可移回待确认或直接归入相册。</p>
+    <div class="grid" id="excludedGrid"></div>
+    <div class="empty hidden" id="excludedEmpty">
+      <div class="big">🗂️</div>
+      <div>当前分类下没有已排除照片</div>
+    </div>
+    <div class="pager" id="excludedPager"></div>
+  </section>
+
+  <!-- TAB 4: STATS & SETTINGS -->
+  <section id="tab-stats" class="hidden">
+    <div class="panel">
+      <h3>全量识别得分分布（0.00 ~ 1.00）</h3>
+      <div class="chart-wrap" id="histWrap"></div>
+      <div class="legend">
+        <span><i class="sw" style="background:#cbd5e1"></i>自动跳过 (&lt; 待确认阈值)</span>
+        <span><i class="sw" style="background:#f59e0b"></i>待确认区间</span>
+        <span><i class="sw" style="background:#10b981"></i>自动命中 (≥ 命中阈值)</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>阈值与背景/模糊过滤</h3>
+      <div class="form-row">
+        <label class="field">待确认阈值（review）
+          <input type="number" id="cfgReview" step="0.01" min="0.10" max="0.98">
+        </label>
+        <label class="field">命中阈值（match）
+          <input type="number" id="cfgMatch" step="0.01" min="0.11" max="0.99">
+        </label>
+        <label class="field">最小脸宽（px）
+          <input type="number" id="cfgMinPx" step="1" min="0" max="400">
+        </label>
+        <label class="field">相对大小比（0~1）
+          <input type="number" id="cfgMinRel" step="0.05" min="0" max="1">
+        </label>
+        <label class="field">清晰度下限（blur）
+          <input type="number" id="cfgMinBlur" step="1" min="0" max="500">
+        </label>
+        <button class="btn btn-accent" id="saveCfgBtn">保存设置</button>
+      </div>
+      <p style="margin:10px 0 0;font-size:12.5px;color:var(--muted)">
+        相对大小比 = 目标脸宽 ÷ 画面最大脸宽（推荐 <code>0.35</code>，可保留班级大合照，自动过滤给别人拍特写时的背景路人）；清晰度下限推荐 <code>38</code>（过滤虚化背景/运动模糊）。设为 <code>0</code> 可关闭对应规则。
+      </p>
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+        <div class="group" style="justify-content:space-between">
+          <button class="btn btn-warn" id="refineBtn">🧹 按当前规则自动筛选待确认里的背景糊图</button>
+          <span style="font-size:12.5px;color:var(--muted)" id="refineLabel"></span>
+        </div>
+        <div class="progress-bar-bg hidden" id="refineProgWrap">
+          <div class="progress-bar-fill" id="refineProgFill"></div>
+        </div>
+        <p style="margin:8px 0 0;font-size:12px;color:var(--muted)">
+          会把现有待确认里被判为背景/模糊的照片移入上方「<strong>已排除</strong>」页（不删原图，随时可恢复），并复用已缓存的人脸指标秒级完成。
+        </p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>消息推送通知（Bark / 企微 / 飞书 / Webhook）</h3>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <label class="field" style="width:100%">Bark 推送地址（iOS 推荐）
+          <input type="url" id="cfgBarkUrl" placeholder="https://api.day.app/你的Key" style="width:100%">
+        </label>
+        <label class="field" style="width:100%">Webhook 地址（企业微信 / 飞书 / 通用 JSON）
+          <input type="url" id="cfgWebhookUrl" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=..." style="width:100%">
+        </label>
+        <label class="field" style="width:100%">审核台跳转链接（可选，点通知直接打开）
+          <input type="url" id="cfgWebUrl" placeholder="http://192.168.x.x:8765 或外网访问地址" style="width:100%">
+        </label>
+        <div class="group">
+          <button class="btn btn-accent" id="saveNotifyBtn">保存推送设置</button>
+          <button class="btn" id="testNotifyBtn">🔔 发送测试通知</button>
+        </div>
+      </div>
+      <p style="margin:10px 0 0;font-size:12.5px;color:var(--muted)">
+        仅当本轮扫描新增命中或待确认照片时自动推送汇总，无新图或全部跳过时静默不打扰；地址留空保存即可关闭。
+      </p>
+    </div>
+
+    <div class="panel">
+      <h3>当前人脸档案（<span id="profCount">0</span> 张）· 负样本排除库（<span id="negCount">0</span> 张）</h3>
+      <div class="profile-list" id="profList"></div>
+      <p style="margin:10px 0 0;font-size:12.5px;color:var(--muted)">
+        提示：点图片右下角 🔍 打开大图后点「⭐ 立即归档并入库」会强化目标特征；遇到经常被误认的其他人可点「🚫 加入排除库」自动抑制。
+      </p>
+    </div>
+  </section>
+</main>
+
+<!-- Docked Full-Width Bottom Submit Bar -->
+<div class="batch-bar hidden" id="batchBar">
+  <div class="batch-inner">
+    <div class="batch-status">
+      <span id="markSummary">命中 <strong class="yes">0</strong> · 排除 <strong class="no">0</strong></span>
+      <button class="btn btn-sm" id="clearMarksBtn" disabled>重置标记</button>
+    </div>
+    <div class="batch-btns">
+      <button class="btn btn-ok" id="submitMarksBtn" disabled>✅ 提交标注 (0)</button>
+      <button class="btn btn-warn" id="submitRestRejectBtn">⚡ 其余全排除并提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox Modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-media" id="modalMedia">
+      <button class="modal-close" id="modalClose">×</button>
+      <button class="modal-nav prev" id="modalPrev">‹</button>
+      <button class="modal-nav next" id="modalNext">›</button>
+    </div>
+    <div class="modal-foot">
+      <div class="modal-meta" id="modalMeta"></div>
+      <div class="group" id="modalActions"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const S = {
+    tab: 'pending',
+    view: 'grid',
+    range: 'all',
+    sort: 'score_desc',
+    pPage: 1,
+    pPageSize: 24,
+    pTotal: 0,
+    pItems: [],
+    marks: new Map(), // sha256 -> 'yes' | 'no' (local staged, stays on page until submitted!)
+    mDate: '',
+    mPage: 1,
+    mPageSize: 36,
+    mTotal: 0,
+    mItems: [],
+    eKind: 'all',
+    ePage: 1,
+    ePageSize: 24,
+    eTotal: 0,
+    eItems: [],
+    stats: null,
+    subjectName: '目标人物',
+    appTitle: '人物照片审核台',
+    modalCtx: null, // {kind:'pending'|'matched'|'excluded', idx:0}
+    showFaceBox: true,
+    refineTimer: null,
+  };
+
+  const $ = id => document.getElementById(id);
+
+  function toast(msg, ms = 2200) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  async function api(url, opts) {
+    const res = await fetch(url, opts);
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || ('请求失败 ' + res.status));
+    }
+    return data;
+  }
+
+  function confirmDiscardMarks() {
+    if (S.marks.size === 0) return true;
+    return confirm(`当前还有 ${S.marks.size} 张未提交的标记，切换后将清空，确认继续吗？`);
+  }
+
+  async function loadStats() {
+    const d = await api('/api/stats');
+    S.stats = d;
+    S.subjectName = d.subject_name || '目标人物';
+    S.appTitle = d.app_title || '人物照片审核台';
+    document.title = S.appTitle;
+    $('brandTitle').textContent = S.appTitle;
+    $('gridTip').textContent = `点照片即可标记「是${S.subjectName}」（照片留在原地不会消失），点右下角 🔍 查看大图；选完点底部按钮统一提交。`;
+    $('pMatched').textContent = d.matched;
+    $('pPending').textContent = d.pending_ready;
+    $('pTotal').textContent = d.total;
+    $('pThresh').textContent = `${d.review_threshold.toFixed(2)} / ${d.match_threshold.toFixed(2)}`;
+    $('tabBadge').textContent = d.pending_ready;
+    $('exclBadge').textContent = d.excluded_count || 0;
+    $('undoBtn').disabled = d.undo_count === 0;
+    $('undoBtn').textContent = '↩ 撤销上一步';
+    $('undoBtn').title = d.last_undo ? ('将撤销：' + d.last_undo.label) : '暂无可撤销操作';
+    if (S.tab === 'stats') renderStats();
+  }
+
+  function rangeQuery() {
+    if (S.range === 'high') return '&min_score=0.50';
+    if (S.range === 'mid') return '&max_score=0.4999';
+    return '';
+  }
+
+  async function loadPending() {
+    const url = `/api/pending?sort=${encodeURIComponent(S.sort)}&page=${S.pPage}&page_size=${S.pPageSize}${rangeQuery()}`;
+    const d = await api(url);
+    S.pTotal = d.total;
+    S.pItems = d.items;
+    const maxPage = Math.max(1, Math.ceil(S.pTotal / S.pPageSize));
+    if (S.pPage > maxPage && S.pTotal > 0) {
+      S.pPage = maxPage;
+      return loadPending();
+    }
+    const ids = new Set(S.pItems.map(x => x.sha256));
+    for (const k of S.marks.keys()) {
+      if (!ids.has(k)) S.marks.delete(k);
+    }
+    renderPending();
+  }
+
+  function countMarks() {
+    let yes = 0, no = 0;
+    S.pItems.forEach(it => {
+      const m = S.marks.get(it.sha256);
+      if (m === 'yes') yes++;
+      else if (m === 'no') no++;
+    });
+    return { yes, no, total: yes + no, rest: S.pItems.length - yes - no };
+  }
+
+  function updateBatchBar() {
+    const show = S.tab === 'pending' && S.view === 'grid' && S.pItems.length > 0;
+    $('batchBar').classList.toggle('hidden', !show);
+    $('gridTip').classList.toggle('hidden', !(S.tab === 'pending' && S.view === 'grid'));
+    if (!show) return;
+    const { yes, no, total, rest } = countMarks();
+    $('markSummary').innerHTML = `本页 ${S.pItems.length} 张 · 是${S.subjectName} <strong class="yes">${yes}</strong> · 排除 <strong class="no">${no}</strong>`;
+    $('clearMarksBtn').disabled = total === 0;
+    $('submitMarksBtn').disabled = total === 0;
+    $('submitMarksBtn').textContent = `✅ 提交标注 (${total})`;
+    const rejAllCount = no + rest;
+    $('submitRestRejectBtn').disabled = (yes + rejAllCount) === 0;
+    $('submitRestRejectBtn').textContent = yes > 0
+      ? `⚡ 留${yes}排${rejAllCount}并提交`
+      : `⚡ 本页全排除 (${rejAllCount})`;
+  }
+
+  function applyCardMark(card, sha) {
+    const m = S.marks.get(sha);
+    card.classList.toggle('mark-yes', m === 'yes');
+    card.classList.toggle('mark-no', m === 'no');
+    const badge = card.querySelector('.mark-badge');
+    if (m === 'yes') badge.textContent = `✓ ${S.subjectName}`;
+    else if (m === 'no') badge.textContent = '× 排除';
+    else badge.textContent = '';
+  }
+
+  function toggleMark(sha, target, card) {
+    const cur = S.marks.get(sha);
+    if (cur === target) S.marks.delete(sha);
+    else S.marks.set(sha, target);
+    if (card) applyCardMark(card, sha);
+    updateBatchBar();
+  }
+
+  function renderPager(el, page, pageSize, total, onJump) {
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    if (total === 0) { el.innerHTML = ''; return; }
+    el.innerHTML = '';
+    const prev = document.createElement('button');
+    prev.className = 'btn btn-sm'; prev.textContent = '上一页';
+    prev.disabled = page <= 1;
+    prev.onclick = () => onJump(page - 1);
+    const info = document.createElement('span');
+    info.textContent = `第 ${page} / ${pages} 页（共 ${total} 张）`;
+    const next = document.createElement('button');
+    next.className = 'btn btn-sm'; next.textContent = '下一页';
+    next.disabled = page >= pages;
+    next.onclick = () => onJump(page + 1);
+    el.append(prev, info, next);
+  }
+
+  function renderPending() {
+    const isGrid = S.view === 'grid';
+    $('pendingGridWrap').classList.toggle('hidden', !isGrid);
+    $('pendingFocusWrap').classList.toggle('hidden', isGrid);
+    updateBatchBar();
+
+    if (!isGrid) { renderFocus(); return; }
+
+    const grid = $('pendingGrid');
+    grid.innerHTML = '';
+    $('pendingEmpty').classList.toggle('hidden', S.pItems.length > 0);
+    S.pItems.forEach((it, idx) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const cls = it.score >= 0.50 ? 'high' : 'mid';
+      const bfWarn = it.best_face && it.best_face.filtered;
+      card.innerHTML = `
+        <div class="thumb-wrap">
+          <div class="mark-badge"></div>
+          <img loading="lazy" src="/api/thumb/${it.sha256}?w=480" alt="">
+          <span class="score-tag ${cls}">${it.score.toFixed(2)}</span>
+          <button class="zoom-btn" type="button" title="查看大图与人脸特写">🔍</button>
+        </div>
+        <div class="card-meta">
+          <span>${it.date || '-'}</span>
+          <span class="${bfWarn ? 'card-warn-dot' : ''}">${bfWarn ? '⚠️ 糊/背景' : (it.is_video ? '视频' : (it.note || ''))}</span>
+        </div>
+        <div class="card-actions">
+          <button type="button" data-act="ok">✅ 是${S.subjectName}</button>
+          <button type="button" data-act="no">❌ 不是</button>
+        </div>
+      `;
+      applyCardMark(card, it.sha256);
+      // Direct tap on image toggles target mark in place (NO lightbox jump!)
+      card.querySelector('.thumb-wrap').onclick = () => toggleMark(it.sha256, 'yes', card);
+      // Magnifier opens high-res lightbox
+      card.querySelector('.zoom-btn').onclick = e => {
+        e.stopPropagation();
+        openModal('pending', idx);
+      };
+      // Bottom buttons stage local mark (NO immediate disappearance!)
+      card.querySelector('[data-act="ok"]').onclick = () => toggleMark(it.sha256, 'yes', card);
+      card.querySelector('[data-act="no"]').onclick = () => toggleMark(it.sha256, 'no', card);
+      grid.appendChild(card);
+    });
+    renderPager($('pendingPager'), S.pPage, S.pPageSize, S.pTotal, p => {
+      if (!confirmDiscardMarks()) return;
+      S.marks.clear();
+      S.pPage = p;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      loadPending();
+    });
+  }
+
+  function positionFaceOverlay(imgEl, overlayEl, bboxNorm, isWarn) {
+    if (!imgEl || !overlayEl || !bboxNorm || !S.showFaceBox || !imgEl.naturalWidth) {
+      if (overlayEl) overlayEl.style.display = 'none';
+      return;
+    }
+    const parent = imgEl.parentElement;
+    const pr = parent.getBoundingClientRect();
+    const cw = pr.width, ch = pr.height;
+    const nw = imgEl.naturalWidth, nh = imgEl.naturalHeight;
+    const scale = Math.min(cw / nw, ch / nh);
+    const rw = nw * scale, rh = nh * scale;
+    const ox = (cw - rw) / 2, oy = (ch - rh) / 2;
+    const [x1, y1, x2, y2] = bboxNorm;
+    overlayEl.style.left = (ox + x1 * rw) + 'px';
+    overlayEl.style.top = (oy + y1 * rh) + 'px';
+    overlayEl.style.width = Math.max(10, (x2 - x1) * rw) + 'px';
+    overlayEl.style.height = Math.max(10, (y2 - y1) * rh) + 'px';
+    overlayEl.classList.toggle('warn', !!isWarn);
+    overlayEl.style.display = 'block';
+  }
+
+  function buildFaceMetaHtml(it, faceData) {
+    const base = `相似度 <strong>${it.score.toFixed(4)}</strong> · 日期 <strong>${it.date || '-'}</strong>`;
+    if (it.is_video) return `<div>${base} · 视频</div>`;
+    if (!faceData) {
+      return `<div>${base}</div><div class="q-badges"><span class="q-badge">正在定位触发人脸…</span></div>`;
+    }
+    if (!faceData.bbox_norm) {
+      return `<div>${base}</div><div class="q-badges"><span class="q-badge">未定位到人脸框</span></div>`;
+    }
+    const warn = !!faceData.filtered;
+    const badges = [
+      `<span class="q-badge">大小 ${faceData.face_px || '-'}px</span>`,
+      `<span class="q-badge">相对占比 ${faceData.rel_size != null ? Number(faceData.rel_size).toFixed(2) : '-'}</span>`,
+      `<span class="q-badge">清晰度 ${faceData.blur != null ? Math.round(faceData.blur) : '-'}</span>`,
+    ];
+    if (warn) {
+      badges.push(`<span class="q-badge warn">⚠️ 疑似背景/模糊（${(faceData.reasons || []).join('、')}）</span>`);
+    } else {
+      badges.push(`<span class="q-badge ok">清晰主体</span>`);
+    }
+    return `
+      <div class="face-preview-row">
+        <img class="face-crop-thumb ${warn ? 'warn' : 'ok'}" src="/api/face_crop/${it.sha256}?size=180" alt="触发人脸">
+        <div style="min-width:0">
+          <div>${base}</div>
+          <div class="q-badges">${badges.join('')}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function attachFaceOverlay(imgEl, boxEl, metaEl, it, expectTokenFn) {
+    if (it.is_video) return;
+    metaEl.innerHTML = buildFaceMetaHtml(it, it.best_face && it.best_face.bbox_norm ? it.best_face : null);
+    let fd = (it.best_face && it.best_face.bbox_norm) ? it.best_face : null;
+    if (!fd) {
+      try {
+        const res = await api('/api/face/' + it.sha256);
+        if (!expectTokenFn()) return;
+        fd = res;
+        it.best_face = res;
+      } catch (_e) {
+        if (!expectTokenFn()) return;
+        metaEl.innerHTML = `<div>相似度 <strong>${it.score.toFixed(4)}</strong> · 日期 <strong>${it.date || '-'}</strong> · ${it.note || ''}</div>`;
+        return;
+      }
+    }
+    if (!expectTokenFn()) return;
+    metaEl.innerHTML = buildFaceMetaHtml(it, fd);
+    const apply = () => positionFaceOverlay(imgEl, boxEl, fd.bbox_norm, fd.filtered);
+    if (imgEl.complete && imgEl.naturalWidth) apply();
+    else imgEl.addEventListener('load', apply, { once: true });
+    imgEl._faceApply = apply;
+  }
+
+  function renderFocus() {
+    const wrap = $('pendingFocusWrap');
+    if (S.pItems.length === 0) {
+      wrap.innerHTML = `<div class="empty"><div class="big">🎉</div><div>当前筛选下没有待确认照片</div></div>`;
+      return;
+    }
+    const it = S.pItems[0];
+    const token = it.sha256;
+    const mediaHtml = it.is_video
+      ? `<video controls src="/api/media/${it.sha256}"></video>`
+      : `<img id="fxImg" src="/api/media/${it.sha256}" alt=""><div class="face-box-overlay" id="fxBox"></div><button class="toggle-box-btn" type="button" id="fxToggleBox">${S.showFaceBox ? '隐藏标框' : '显示标框'}</button>`;
+    wrap.innerHTML = `
+      <div class="focus-box">
+        <div class="focus-img-wrap" style="position:relative">${mediaHtml}</div>
+        <div class="focus-info">
+          <div id="fxMeta"></div>
+          <span>剩余 <strong>${S.pTotal}</strong> 张</span>
+        </div>
+        <div class="focus-btns">
+          <button class="btn btn-bad" id="fxNo">❌ 不是${S.subjectName}</button>
+          <button class="btn btn-ok" id="fxYes">✅ 是${S.subjectName}</button>
+          ${it.is_video ? '' : '<button class="btn btn-star" id="fxEnroll">⭐ 确认并入库</button>'}
+        </div>
+        <div class="kbd-hint">快捷键：<kbd>→</kbd> / <kbd>Y</kbd> 确认 · <kbd>←</kbd> / <kbd>N</kbd> 排除 · <kbd>E</kbd> 确认并入库 · <kbd>Z</kbd> 撤销</div>
+      </div>
+    `;
+    $('fxNo').onclick = () => doReject([it.sha256]);
+    $('fxYes').onclick = () => doConfirm([it.sha256], false);
+    if ($('fxEnroll')) $('fxEnroll').onclick = () => doConfirm([it.sha256], true);
+    if ($('fxImg')) {
+      $('fxToggleBox').onclick = () => {
+        S.showFaceBox = !S.showFaceBox;
+        $('fxToggleBox').textContent = S.showFaceBox ? '隐藏标框' : '显示标框';
+        if ($('fxImg')._faceApply) $('fxImg')._faceApply();
+      };
+      attachFaceOverlay(
+        $('fxImg'), $('fxBox'), $('fxMeta'), it,
+        () => S.view === 'focus' && S.pItems[0] && S.pItems[0].sha256 === token
+      );
+    } else {
+      $('fxMeta').innerHTML = buildFaceMetaHtml(it, null);
+    }
+  }
+
+  async function loadMatched() {
+    const url = `/api/matched?date=${encodeURIComponent(S.mDate)}&page=${S.mPage}&page_size=${S.mPageSize}`;
+    const d = await api(url);
+    S.mTotal = d.total;
+    S.mItems = d.items;
+    const sel = $('dateSel');
+    const prevVal = S.mDate;
+    sel.innerHTML = `<option value="">全部日期</option>` +
+      d.dates.map(x => `<option value="${x.date}">${x.date}（${x.count}）</option>`).join('');
+    sel.value = prevVal;
+    $('matchedCountLabel').textContent = `共 ${d.total} 张`;
+    renderMatched();
+  }
+
+  function renderMatched() {
+    const grid = $('matchedGrid');
+    grid.innerHTML = '';
+    $('matchedEmpty').classList.toggle('hidden', S.mItems.length > 0);
+    S.mItems.forEach((it, idx) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="thumb-wrap">
+          <img loading="lazy" src="/api/thumb/${it.sha256}?w=480" alt="">
+          <span class="score-tag high">${it.score.toFixed(2)}</span>
+        </div>
+        <div class="card-meta">
+          <span>${it.date || '-'}</span>
+          <span>${it.reviewed === 'confirmed' ? '人工确认' : (it.is_video ? '视频' : '')}</span>
+        </div>
+      `;
+      card.querySelector('.thumb-wrap').onclick = () => openModal('matched', idx);
+      grid.appendChild(card);
+    });
+    renderPager($('matchedPager'), S.mPage, S.mPageSize, S.mTotal, p => {
+      S.mPage = p;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      loadMatched();
+    });
+  }
+
+  function updateRefineUI(rf) {
+    if (!rf) return;
+    const btn = $('refineBtn');
+    const lbl = $('refineLabel');
+    const barWrap = $('refineProgWrap');
+    const barFill = $('refineProgFill');
+    if (rf.running) {
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在筛选背景糊图…';
+      barWrap.classList.remove('hidden');
+      const pct = rf.total > 0 ? Math.round((rf.done / rf.total) * 100) : 0;
+      barFill.style.width = pct + '%';
+      lbl.textContent = `进度 ${rf.done}/${rf.total}（已移出 ${rf.filtered}，保留 ${rf.kept}）`;
+      if (!S.refineTimer) {
+        S.refineTimer = setInterval(async () => {
+          try {
+            const st = await api('/api/pending/refine');
+            updateRefineUI(st);
+            if (!st.running) {
+              clearInterval(S.refineTimer);
+              S.refineTimer = null;
+              await Promise.all([loadStats(), loadPending()]);
+              toast(st.error ? ('筛选出错: ' + st.error) : `筛选完成：移出 ${st.filtered} 张背景糊图，保留 ${st.kept} 张`, 4000);
+            }
+          } catch (_e) {}
+        }, 1500);
+      }
+    } else {
+      btn.disabled = false;
+      btn.textContent = '🧹 按当前规则自动筛选待确认里的背景糊图';
+      if (rf.total > 0) {
+        barWrap.classList.remove('hidden');
+        barFill.style.width = '100%';
+        lbl.textContent = rf.error
+          ? ('出错: ' + rf.error)
+          : `上次结果：移出 ${rf.filtered} 张，保留 ${rf.kept} 张`;
+      } else {
+        barWrap.classList.add('hidden');
+        lbl.textContent = '';
+      }
+    }
+  }
+
+  function renderStats() {
+    if (!S.stats) return;
+    const d = S.stats;
+    $('cfgReview').value = d.review_threshold.toFixed(2);
+    $('cfgMatch').value = d.match_threshold.toFixed(2);
+    $('cfgMinPx').value = d.min_face_px != null ? d.min_face_px : 45;
+    $('cfgMinRel').value = d.min_rel_size != null ? Number(d.min_rel_size).toFixed(2) : '0.35';
+    $('cfgMinBlur').value = d.min_blur != null ? Math.round(d.min_blur) : 38;
+    const nf = d.notify || {};
+    $('cfgBarkUrl').value = nf.bark_url || '';
+    $('cfgWebhookUrl').value = nf.webhook_url || '';
+    $('cfgWebUrl').value = nf.web_url || '';
+    updateRefineUI(d.refine);
+    $('profCount').textContent = d.profile_count;
+    $('negCount').textContent = d.negative_count || 0;
+    $('profList').innerHTML = d.profile_sources
+      .map(s => `<span class="profile-item">${s}</span>`).join('');
+
+    const bins = d.histogram;
+    const maxV = Math.max(1, ...bins);
+    const W = 760, H = 220, padL = 42, padR = 16, padT = 18, padB = 34;
+    const bw = (W - padL - padR) / bins.length;
+    let bars = '';
+    bins.forEach((v, i) => {
+      const lo = i * 0.05;
+      const hi = lo + 0.05;
+      let color = '#cbd5e1';
+      if (lo >= d.match_threshold || (hi > d.match_threshold && lo >= d.match_threshold - 0.025)) color = '#10b981';
+      else if (hi > d.review_threshold) color = '#f59e0b';
+      const h = (v / maxV) * (H - padT - padB);
+      const x = padL + i * bw + 2;
+      const y = H - padB - h;
+      bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${color}"><title>${lo.toFixed(2)}~${hi.toFixed(2)}: ${v} 张</title></rect>`;
+      if (i % 2 === 0) {
+        bars += `<text x="${(x + (bw - 4) / 2).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="#64748b">${lo.toFixed(1)}</text>`;
+      }
+      if (v > 0 && h > 16) {
+        bars += `<text x="${(x + (bw - 4) / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#475569">${v}</text>`;
+      }
+    });
+    const xRev = padL + d.review_threshold * (W - padL - padR);
+    const xMat = padL + d.match_threshold * (W - padL - padR);
+    $('histWrap').innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block">
+        <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#cbd5e1"/>
+        ${bars}
+        <line x1="${xRev}" y1="${padT}" x2="${xRev}" y2="${H - padB}" stroke="#d97706" stroke-dasharray="4 3" stroke-width="1.5"/>
+        <text x="${xRev}" y="12" text-anchor="middle" font-size="10.5" fill="#d97706" font-weight="600">待确认 ${d.review_threshold.toFixed(2)}</text>
+        <line x1="${xMat}" y1="${padT}" x2="${xMat}" y2="${H - padB}" stroke="#059669" stroke-dasharray="4 3" stroke-width="1.5"/>
+        <text x="${xMat}" y="12" text-anchor="middle" font-size="10.5" fill="#059669" font-weight="600">命中 ${d.match_threshold.toFixed(2)}</text>
+      </svg>
+    `;
+  }
+
+  async function doBatchSubmit(confirmList, rejectList) {
+    if (!confirmList.length && !rejectList.length) return;
+    $('submitMarksBtn').disabled = true;
+    $('submitRestRejectBtn').disabled = true;
+    try {
+      const r = await api('/api/review/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm: confirmList, reject: rejectList }),
+      });
+      toast(`已提交：归档 ${r.confirmed} 张，排除 ${r.rejected} 张`);
+      S.marks.clear();
+      await Promise.all([loadStats(), loadPending()]);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) {
+      toast('提交失败: ' + e.message, 3200);
+      updateBatchBar();
+    }
+  }
+
+  async function doConfirm(shas, enroll) {
+    if (!shas.length) return;
+    try {
+      const r = await api('/api/review/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sha256s: shas, enroll: !!enroll }),
+      });
+      toast(r.enroll_msg || `已确认 ${r.count} 张归入相册`);
+      shas.forEach(s => S.marks.delete(s));
+      closeModal();
+      await Promise.all([loadStats(), loadPending()]);
+    } catch (e) { toast('出错: ' + e.message, 3200); }
+  }
+
+  async function doReject(shas) {
+    if (!shas.length) return;
+    try {
+      const r = await api('/api/review/reject', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sha256s: shas }),
+      });
+      toast(`已排除 ${r.count} 张`);
+      shas.forEach(s => S.marks.delete(s));
+      closeModal();
+      await Promise.all([loadStats(), loadPending()]);
+    } catch (e) { toast('出错: ' + e.message, 3200); }
+  }
+
+  async function doMarkNegative(sha) {
+    if (!confirm('将提取图中最混淆的人脸加入「负样本排除库」，后续自动抑制该易混人物，并将此图移出。继续吗？')) return;
+    try {
+      const r = await api('/api/review/negative', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sha256: sha }),
+      });
+      toast(r.msg || '已加入负样本排除库', 3200);
+      closeModal();
+      await Promise.all([
+        loadStats(),
+        S.tab === 'pending' ? loadPending() : (S.tab === 'matched' ? loadMatched() : loadExcluded()),
+      ]);
+    } catch (e) { toast('加入失败: ' + e.message, 3200); }
+  }
+
+  async function doRejectMatched(sha) {
+    try {
+      const r = await api('/api/matched/reject', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sha256s: [sha] }),
+      });
+      toast(`已移出相册 ${r.count} 张（可点撤销恢复）`);
+      closeModal();
+      await Promise.all([loadStats(), loadMatched()]);
+    } catch (e) { toast('出错: ' + e.message, 3200); }
+  }
+
+  async function loadExcluded() {
+    const url = `/api/excluded?kind=${encodeURIComponent(S.eKind)}&page=${S.ePage}&page_size=${S.ePageSize}`;
+    const d = await api(url);
+    S.eTotal = d.total;
+    S.eItems = d.items;
+    const c = d.counts || {};
+    $('ekAll').textContent = c.all || 0;
+    $('ekAuto').textContent = c.auto_filtered || 0;
+    $('ekRej').textContent = c.rejected || 0;
+    $('ekRejM').textContent = c.rejected_matched || 0;
+    $('exclBadge').textContent = c.all || 0;
+    const maxPage = Math.max(1, Math.ceil(S.eTotal / S.ePageSize));
+    if (S.ePage > maxPage && S.eTotal > 0) {
+      S.ePage = maxPage;
+      return loadExcluded();
+    }
+    renderExcluded();
+  }
+
+  function renderExcluded() {
+    const grid = $('excludedGrid');
+    grid.innerHTML = '';
+    $('excludedEmpty').classList.toggle('hidden', S.eItems.length > 0);
+    const kindMap = {
+      auto_filtered: '自动滤除',
+      rejected: '人工排除',
+      rejected_matched: '相册移出',
+    };
+    S.eItems.forEach((it, idx) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const dispScore = it.display_score != null ? Number(it.display_score) : Number(it.score || 0);
+      const reasons = (it.best_face && it.best_face.reasons && it.best_face.reasons.length)
+        ? it.best_face.reasons.join('、')
+        : (kindMap[it.excluded_kind] || '');
+      card.innerHTML = `
+        <div class="thumb-wrap">
+          <img loading="lazy" src="/api/thumb/${it.sha256}?w=480" alt="">
+          <span class="score-tag mid">${dispScore.toFixed(2)}</span>
+          <button class="zoom-btn" type="button" title="查看大图与人脸特写">🔍</button>
+        </div>
+        <div class="card-meta">
+          <span>${it.date || '-'}</span>
+          <span class="card-warn-dot" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${reasons}</span>
+        </div>
+        <div class="card-actions">
+          <button type="button" data-act="back" style="color:var(--accent)">↩ 回待确认</button>
+          <button type="button" data-act="mat" style="color:var(--ok)">✅ 归入相册</button>
+        </div>
+      `;
+      card.querySelector('.thumb-wrap').onclick = () => openModal('excluded', idx);
+      card.querySelector('.zoom-btn').onclick = e => { e.stopPropagation(); openModal('excluded', idx); };
+      card.querySelector('[data-act="back"]').onclick = () => doRestore([it.sha256], 'pending');
+      card.querySelector('[data-act="mat"]').onclick = () => doRestore([it.sha256], 'matched');
+      grid.appendChild(card);
+    });
+    renderPager($('excludedPager'), S.ePage, S.ePageSize, S.eTotal, p => {
+      S.ePage = p;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      loadExcluded();
+    });
+  }
+
+  async function doRestore(shas, target) {
+    try {
+      const r = await api('/api/excluded/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sha256s: shas, target }),
+      });
+      toast(target === 'matched' ? `已归入相册 ${r.count} 张` : `已移回待确认 ${r.count} 张`);
+      closeModal();
+      await Promise.all([loadStats(), loadExcluded()]);
+    } catch (e) { toast('恢复失败: ' + e.message, 3200); }
+  }
+
+  async function doUndo() {
+    if (!S.stats || !S.stats.last_undo) return;
+    const msg = `确定撤销上一步操作吗？\n\n【${S.stats.last_undo.label}】\n\n撤销后相关照片将恢复为操作前的状态。`;
+    if (!confirm(msg)) return;
+    try {
+      const r = await api('/api/review/undo', { method: 'POST', body: '{}' });
+      toast(`已撤销上一步操作（恢复 ${r.count} 张）`);
+      await Promise.all([
+        loadStats(),
+        S.tab === 'pending' ? loadPending() : (S.tab === 'excluded' ? loadExcluded() : loadMatched()),
+      ]);
+    } catch (e) { toast('出错: ' + e.message, 3000); }
+  }
+
+  function openModal(kind, idx) {
+    S.modalCtx = { kind, idx };
+    renderModal();
+    $('modalBg').classList.add('open');
+  }
+  function closeModal() {
+    S.modalCtx = null;
+    $('modalBg').classList.remove('open');
+    $('modalMedia').querySelectorAll('img,video,.face-box-overlay,.toggle-box-btn').forEach(el => el.remove());
+  }
+  function renderModal() {
+    const ctx = S.modalCtx;
+    if (!ctx) return;
+    const list = ctx.kind === 'pending' ? S.pItems : (ctx.kind === 'excluded' ? S.eItems : S.mItems);
+    const it = list[ctx.idx];
+    if (!it) { closeModal(); return; }
+    const box = $('modalMedia');
+    box.querySelectorAll('img,video,.face-box-overlay,.toggle-box-btn').forEach(el => el.remove());
+    const el = document.createElement(it.is_video ? 'video' : 'img');
+    if (it.is_video) el.controls = true;
+    el.src = `/api/media/${it.sha256}`;
+    box.prepend(el);
+    let overlayEl = null;
+    if (!it.is_video) {
+      overlayEl = document.createElement('div');
+      overlayEl.className = 'face-box-overlay';
+      box.appendChild(overlayEl);
+      const tbtn = document.createElement('button');
+      tbtn.type = 'button';
+      tbtn.className = 'toggle-box-btn';
+      tbtn.textContent = S.showFaceBox ? '隐藏标框' : '显示标框';
+      tbtn.onclick = () => {
+        S.showFaceBox = !S.showFaceBox;
+        tbtn.textContent = S.showFaceBox ? '隐藏标框' : '显示标框';
+        if (el._faceApply) el._faceApply();
+      };
+      box.appendChild(tbtn);
+    }
+    $('modalPrev').disabled = ctx.idx <= 0;
+    $('modalNext').disabled = ctx.idx >= list.length - 1;
+    const metaEl = $('modalMeta');
+    const token = it.sha256 + ':' + ctx.idx;
+    S.modalToken = token;
+    if (!it.is_video) {
+      attachFaceOverlay(el, overlayEl, metaEl, it, () => S.modalCtx && S.modalToken === token);
+    } else {
+      metaEl.innerHTML = buildFaceMetaHtml(it, null);
+    }
+    const act = $('modalActions');
+    act.innerHTML = '';
+    if (ctx.kind === 'pending') {
+      const m = S.marks.get(it.sha256);
+      const bNo = document.createElement('button');
+      bNo.className = 'btn ' + (m === 'no' ? 'btn-bad' : 'btn-ghost-bad');
+      bNo.textContent = m === 'no' ? '✓ 已标排除' : '❌ 标为排除';
+      bNo.onclick = () => {
+        if (m === 'no') S.marks.delete(it.sha256);
+        else S.marks.set(it.sha256, 'no');
+        renderPending();
+        renderModal();
+        toast(m === 'no' ? '已取消标记' : '已标记为排除（待统一提交）', 1300);
+      };
+      const bOk = document.createElement('button');
+      bOk.className = 'btn ' + (m === 'yes' ? 'btn-ok' : '');
+      bOk.style.borderColor = 'var(--ok)';
+      bOk.style.color = m === 'yes' ? '#fff' : 'var(--ok)';
+      bOk.textContent = m === 'yes' ? `✓ 已标${S.subjectName}` : `✅ 标为${S.subjectName}`;
+      bOk.onclick = () => {
+        if (m === 'yes') S.marks.delete(it.sha256);
+        else S.marks.set(it.sha256, 'yes');
+        renderPending();
+        renderModal();
+        toast(m === 'yes' ? '已取消标记' : `已标记为${S.subjectName}（待统一提交）`, 1300);
+      };
+      act.append(bNo, bOk);
+      if (!it.is_video) {
+        const bEn = document.createElement('button');
+        bEn.className = 'btn btn-star';
+        bEn.textContent = '⭐ 立即归档并入库';
+        bEn.onclick = () => doConfirm([it.sha256], true);
+        const bNeg = document.createElement('button');
+        bNeg.className = 'btn btn-ghost-bad';
+        bNeg.textContent = '🚫 加入排除库';
+        bNeg.onclick = () => doMarkNegative(it.sha256);
+        act.append(bEn, bNeg);
+      }
+    } else if (ctx.kind === 'excluded') {
+      const bBack = document.createElement('button');
+      bBack.className = 'btn btn-accent';
+      bBack.textContent = '↩ 移回待确认';
+      bBack.onclick = () => doRestore([it.sha256], 'pending');
+      const bMat = document.createElement('button');
+      bMat.className = 'btn btn-ok';
+      bMat.textContent = '✅ 直接归入相册';
+      bMat.onclick = () => doRestore([it.sha256], 'matched');
+      act.append(bBack, bMat);
+    } else {
+      const bRm = document.createElement('button');
+      bRm.className = 'btn btn-ghost-bad'; bRm.textContent = '移出相册（标为误报）';
+      bRm.onclick = () => doRejectMatched(it.sha256);
+      act.append(bRm);
+      if (!it.is_video) {
+        const bNeg = document.createElement('button');
+        bNeg.className = 'btn btn-ghost-bad';
+        bNeg.textContent = '🚫 加入排除库';
+        bNeg.onclick = () => doMarkNegative(it.sha256);
+        act.append(bNeg);
+      }
+    }
+  }
+
+  // Wire events
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.onclick = async () => {
+      if (btn.dataset.tab === S.tab) return;
+      if (S.tab === 'pending' && !confirmDiscardMarks()) return;
+      S.marks.clear();
+      S.tab = btn.dataset.tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
+      ['pending', 'matched', 'excluded', 'stats'].forEach(t => {
+        $('tab-' + t).classList.toggle('hidden', t !== S.tab);
+      });
+      updateBatchBar();
+      if (S.tab === 'pending') await loadPending();
+      else if (S.tab === 'matched') await loadMatched();
+      else if (S.tab === 'excluded') await loadExcluded();
+      else { await loadStats(); renderStats(); }
+    };
+  });
+
+  document.querySelectorAll('[data-ekind]').forEach(btn => {
+    btn.onclick = () => {
+      S.eKind = btn.dataset.ekind;
+      S.ePage = 1;
+      document.querySelectorAll('[data-ekind]').forEach(b => b.classList.toggle('active', b === btn));
+      loadExcluded();
+    };
+  });
+  $('excludedRefreshBtn').onclick = () => { loadStats(); loadExcluded(); };
+
+  document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.onclick = () => {
+      if (btn.dataset.view === S.view) return;
+      if (S.view === 'grid' && !confirmDiscardMarks()) return;
+      S.marks.clear();
+      S.view = btn.dataset.view;
+      document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b === btn));
+      renderPending();
+    };
+  });
+
+  document.querySelectorAll('[data-range]').forEach(btn => {
+    btn.onclick = () => {
+      if (btn.dataset.range === S.range) return;
+      if (!confirmDiscardMarks()) return;
+      S.marks.clear();
+      S.range = btn.dataset.range;
+      S.pPage = 1;
+      document.querySelectorAll('[data-range]').forEach(b => b.classList.toggle('active', b === btn));
+      loadPending();
+    };
+  });
+
+  $('sortSel').onchange = e => {
+    if (!confirmDiscardMarks()) { e.target.value = S.sort; return; }
+    S.marks.clear();
+    S.sort = e.target.value;
+    S.pPage = 1;
+    loadPending();
+  };
+  $('refreshBtn').onclick = () => {
+    if (!confirmDiscardMarks()) return;
+    S.marks.clear();
+    loadStats();
+    loadPending();
+  };
+  $('matchedRefreshBtn').onclick = () => { loadStats(); loadMatched(); };
+  $('dateSel').onchange = e => { S.mDate = e.target.value; S.mPage = 1; loadMatched(); };
+  $('undoBtn').onclick = doUndo;
+
+  $('clearMarksBtn').onclick = () => {
+    S.marks.clear();
+    renderPending();
+  };
+  $('submitMarksBtn').onclick = () => {
+    const confirmList = [], rejectList = [];
+    S.pItems.forEach(it => {
+      const m = S.marks.get(it.sha256);
+      if (m === 'yes') confirmList.push(it.sha256);
+      else if (m === 'no') rejectList.push(it.sha256);
+    });
+    doBatchSubmit(confirmList, rejectList);
+  };
+  $('submitRestRejectBtn').onclick = () => {
+    const confirmList = [], rejectList = [];
+    S.pItems.forEach(it => {
+      const m = S.marks.get(it.sha256);
+      if (m === 'yes') confirmList.push(it.sha256);
+      else rejectList.push(it.sha256);
+    });
+    const msg = confirmList.length > 0
+      ? `确定提交本页：归档 ${confirmList.length} 张「${S.subjectName}」照片，排除其余 ${rejectList.length} 张？（提交后可点右上角撤销上一步）`
+      : `确定把本页全部 ${rejectList.length} 张都排除吗？（提交后可点右上角撤销）`;
+    if (!confirm(msg)) return;
+    doBatchSubmit(confirmList, rejectList);
+  };
+
+  $('modalClose').onclick = closeModal;
+  $('modalBg').onclick = e => { if (e.target === $('modalBg')) closeModal(); };
+  $('modalPrev').onclick = () => { if (S.modalCtx && S.modalCtx.idx > 0) { S.modalCtx.idx--; renderModal(); } };
+  $('modalNext').onclick = () => {
+    if (!S.modalCtx) return;
+    const list = S.modalCtx.kind === 'pending' ? S.pItems : (S.modalCtx.kind === 'excluded' ? S.eItems : S.mItems);
+    if (S.modalCtx.idx < list.length - 1) { S.modalCtx.idx++; renderModal(); }
+  };
+
+  $('saveCfgBtn').onclick = async () => {
+    try {
+      const r = await api('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          match_threshold: parseFloat($('cfgMatch').value),
+          review_threshold: parseFloat($('cfgReview').value),
+          min_face_px: parseInt($('cfgMinPx').value, 10),
+          min_rel_size: parseFloat($('cfgMinRel').value),
+          min_blur: parseFloat($('cfgMinBlur').value),
+        }),
+      });
+      toast(`已保存：阈值 ${r.review_threshold.toFixed(2)}/${r.match_threshold.toFixed(2)}，最小${r.min_face_px}px/占比${r.min_rel_size}/清晰度${r.min_blur}`);
+      await loadStats();
+    } catch (e) { toast('保存失败: ' + e.message, 3200); }
+  };
+
+  $('saveNotifyBtn').onclick = async () => {
+    try {
+      await api('/api/notify/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bark_url: $('cfgBarkUrl').value.trim(),
+          webhook_url: $('cfgWebhookUrl').value.trim(),
+          web_url: $('cfgWebUrl').value.trim(),
+        }),
+      });
+      toast('已保存推送设置');
+      await loadStats();
+    } catch (e) { toast('保存失败: ' + e.message, 3200); }
+  };
+
+  $('testNotifyBtn').onclick = async () => {
+    const btn = $('testNotifyBtn');
+    btn.disabled = true;
+    try {
+      const r = await api('/api/notify/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bark_url: $('cfgBarkUrl').value.trim(),
+          webhook_url: $('cfgWebhookUrl').value.trim(),
+          web_url: $('cfgWebUrl').value.trim(),
+        }),
+      });
+      const chs = (r.results || []).filter(x => x.ok).map(x => x.channel).join(' / ');
+      toast(chs ? `测试通知已发送：${chs}` : '测试通知已发送', 3000);
+    } catch (e) {
+      toast('测试发送失败: ' + e.message, 3600);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  $('refineBtn').onclick = async () => {
+    if (!confirm('将按当前保存的规则（最小脸宽/相对大小比/清晰度）逐张检查现有待确认照片，把背景糊图自动移出（不删原图，支持撤销）。开始吗？')) return;
+    try {
+      await api('/api/pending/refine', { method: 'POST', body: '{}' });
+      toast('已启动后台筛选，可留在当前页查看进度');
+      const st = await api('/api/pending/refine');
+      updateRefineUI(st);
+    } catch (e) { toast('启动失败: ' + e.message, 3200); }
+  };
+
+  window.addEventListener('resize', () => {
+    const mImg = $('modalMedia').querySelector('img');
+    if (mImg && mImg._faceApply) mImg._faceApply();
+    const fImg = $('fxImg');
+    if (fImg && fImg._faceApply) fImg._faceApply();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (S.modalCtx) {
+      if (e.key === 'Escape') closeModal();
+      else if (e.key === 'ArrowLeft') $('modalPrev').click();
+      else if (e.key === 'ArrowRight') $('modalNext').click();
+      return;
+    }
+    if (S.tab === 'pending' && S.view === 'focus' && S.pItems.length > 0) {
+      const it = S.pItems[0];
+      if (e.key === 'ArrowRight' || e.key === 'y' || e.key === 'Y') doConfirm([it.sha256], false);
+      else if (e.key === 'ArrowLeft' || e.key === 'n' || e.key === 'N') doReject([it.sha256]);
+      else if ((e.key === 'e' || e.key === 'E') && !it.is_video) doConfirm([it.sha256], true);
+      else if (e.key === 'z' || e.key === 'Z') doUndo();
+    } else if ((e.key === 'z' || e.key === 'Z') && !$('undoBtn').disabled) {
+      doUndo();
+    }
+  });
+
+  // Init
+  Promise.all([loadStats(), loadPending()]).catch(e => toast('加载失败: ' + e.message, 4000));
+})();
+</script>
+</body>
+</html>

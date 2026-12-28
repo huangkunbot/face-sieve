@@ -1,0 +1,46 @@
+# FaceSieve - 配置文件
+# 容器部署时路径与品牌文案可由环境变量覆盖：
+#   INCOMING_DIR / OUT_DIR / DATA_DIR / INSIGHTFACE_MODEL_ROOT
+#   ALBUM_TITLE / SUBJECT_NAME / NOTIFY_BARK_URL / NOTIFY_WEBHOOK_URL / WEB_PUBLIC_URL
+
+app:
+  title: "人物照片审核台"      # Web 审核台标题
+  subject_name: "目标人物"    # 单人模式界面文案称谓（多人物模式自动按档案名分流）
+
+paths:
+  incoming: ./incoming      # 待处理媒体目录（采集端把新文件放到这里）
+  out: ./library            # 命中归档目录（多人物模式下会按 <out>/<人物名>/<日期>/ 分类）
+  data: ./data              # 运行数据：人脸档案、去重记录、索引、人脸坐标缓存（勿删）
+
+face:
+  model_root: ./models      # 若不存在 models/buffalo_l，会自动回退查找 ~/.insightface
+  det_size: 960             # 检测输入尺寸（960 兼顾大合照后排小人脸召回率与 CPU 耗时）
+  # 儿童人脸互相之间的相似度基线偏高（实测不同孩子可到 0.5），阈值需比成人场景调高
+  match_threshold: 0.55     # 相似度 >= 该值直接判定命中；误报多就调高
+  review_threshold: 0.46    # 介于两个阈值之间进入「待确认」目录，人工过目
+  min_face_frac: 0.02       # 人脸宽度占画面宽度比例低于该值则忽略（过滤远景小人脸）
+  min_face_px: 45           # 最小人脸宽度像素（过滤过小糊成马赛克的背景脸）
+  min_rel_size: 0.35        # 相对大小比：目标脸宽 / 画面最大人脸宽（保留大合照，过滤特写背景路人；设 0 关闭）
+  min_blur: 38.0            # 128px 人脸区域拉普拉斯清晰度下限（过滤虚化背景/运动模糊；设 0 关闭）
+  min_det_score: 0.50       # SCRFD 人脸检测置信度下限
+  negative_margin: 0.03     # 负样本排除容差：若与排除库相似度接近/高于目标则自动抑制
+  top_k: 2                  # 注册照 >= 4 张时取前 top_k 张最高相似度的均值（抑制单张噪声；设 1 则取单张最大值）
+
+video:
+  fps: 1.0                  # 抽帧频率（帧/秒）
+  max_frames: 600           # 单个视频最多分析帧数，长视频自动降采样
+  frame_quality: 3          # 抽帧 jpg 质量（ffmpeg -q:v，2~5 之间，越小越清晰）
+  max_width: 1920           # 抽帧最大宽度（保留 1080p 细节，便于远景/舞台视频识别）
+  chunk_sec: 60             # 长视频分段抽帧时长（秒），命中即提前终止后续解码
+
+watch:
+  interval_sec: 30          # 监听模式的扫描间隔（秒）
+  stable_sec: 5             # 文件修改后多少秒内视为「还在写入」，暂不处理
+
+notify:
+  bark_url: ""              # 可选 Bark 推送地址（例如 https://api.day.app/<KEY>）
+  webhook_url: ""           # 可选 Webhook 推送地址（兼容企业微信/飞书/通用 JSON POST）
+  web_url: ""               # 可选审核台访问链接（附在推送通知末尾方便点开）
+
+ingest:
+  token: ""                 # 可选 HTTP 上传令牌（POST /api/ingest）；配置后才启用，需配合 X-Ingest-Token 校验

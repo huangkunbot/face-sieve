@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+*.log
+HANDOFF.md
+models/
+data/
+incoming/
+library/
+enroll_photos/
+.face_cache/
+.backup_*/
